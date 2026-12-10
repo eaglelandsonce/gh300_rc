@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Rubik Cube Solver</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="canvas-container"></div>
+    
+    <div id="controls-panel">
+        <div class="controls-section">
+            <h2>Rubik Cube Solver</h2>
+            <div class="button-group">
+                <button id="scramble-btn" class="btn btn-primary">Scramble</button>
+                <button id="solve-btn" class="btn btn-primary">Solve</button>
+                <button id="reset-btn" class="btn btn-secondary">Reset</button>
+            </div>
+        </div>
+
+        <div class="controls-section">
+            <h3>Playback Controls</h3>
+            <div class="button-group">
+                <button id="pause-btn" class="btn btn-secondary" disabled>Pause</button>
+                <button id="step-prev-btn" class="btn btn-secondary" disabled>← Step</button>
+                <button id="step-next-btn" class="btn btn-secondary" disabled>Step →</button>
+                <button id="auto-play-btn" class="btn btn-secondary">Auto Play</button>
+            </div>
+        </div>
+
+        <div class="controls-section">
+            <h3>Settings</h3>
+            <div class="setting-group">
+                <label for="speed-slider">Animation Speed:</label>
+                <input type="range" id="speed-slider" min="0.1" max="2" step="0.1" value="1">
+                <span id="speed-value">1x</span>
+            </div>
+            <div class="setting-group">
+                <label for="scramble-moves">Scramble Moves:</label>
+                <input type="number" id="scramble-moves" min="5" max="50" value="20">
+            </div>
+        </div>
+
+        <div class="controls-section">
+            <h3>Info</h3>
+            <div id="info-panel">
+                <p>Status: <span id="status">Ready</span></p>
+                <p>Total Moves: <span id="total-moves">0</span></p>
+                <p>Current Move: <span id="current-move">-</span></p>
+            </div>
+        </div>
+
+        <div class="controls-section">
+            <h3>Instructions</h3>
+            <ul>
+                <li>Drag mouse to rotate cube</li>
+                <li>Use buttons to control solving</li>
+                <li>Solve reverses the moves made since reset</li>
+                <li>Speed controls animation velocity</li>
+            </ul>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="scripts.js"></script>
+</body>
+</html>
