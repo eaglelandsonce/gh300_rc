@@ -1,6 +1,6 @@
 /**
  * 3D Rubik Cube Solver using Three.js
- * A fully interactive simulation with scrambling and solving capabilities
+ * Animates legal face turns and solves by reversing the moves performed since reset.
  */
 
 // ==================== SCENE SETUP ====================
@@ -18,7 +18,8 @@ class RubikCubeSolver {
         this.renderer.shadowMap.enabled = true;
         document.getElementById('canvas-container').appendChild(this.renderer.domElement);
         
-        // Cube state
+        // moveHistory is the current playback sequence; appliedMoves tracks actual
+        // completed turns, even across scrambles, pauses, and backward steps.
         this.cube = null;
         this.state = this.getInitialState();
         this.moveHistory = [];
@@ -73,7 +74,8 @@ class RubikCubeSolver {
     }
     
     getInitialState() {
-        // State representation: 6 faces × 9 stickers each
+        // Simplified face arrays; adjacent stickers are not updated by face turns,
+        // so these arrays are not a complete representation of a scrambled cube.
         // 0:White, 1:Yellow, 2:Red, 3:Orange, 4:Blue, 5:Green
         const state = {
             U: [0, 0, 0, 0, 0, 0, 0, 0, 0], // Top (White)
@@ -101,6 +103,7 @@ class RubikCubeSolver {
             5: 0x00ff00  // Green
         };
         
+        // Integer coordinates identify the layer to which each cubelet belongs.
         const positions = [];
         for (let x = -1; x <= 1; x++) {
             for (let y = -1; y <= 1; y++) {
@@ -127,6 +130,7 @@ class RubikCubeSolver {
         const group = new THREE.Group();
         const geometry = new THREE.BoxGeometry(0.9, 0.9, 0.9);
         
+        // BoxGeometry material order is +X, -X, +Y, -Y, +Z, -Z.
         const materials = [];
         for (let i = 0; i < 6; i++) {
             let colorValue = 0x222222; // Dark gray for internal faces
@@ -179,7 +183,7 @@ class RubikCubeSolver {
                 
                 this.cameraRotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, this.cameraRotation.x));
                 
-                // Update camera position
+                // Orbit the camera around the origin using spherical coordinates.
                 const radius = 8;
                 this.camera.position.x = radius * Math.sin(this.cameraRotation.y) * Math.cos(this.cameraRotation.x);
                 this.camera.position.y = radius * Math.sin(this.cameraRotation.x);
@@ -226,6 +230,7 @@ class RubikCubeSolver {
         this.moveHistory = [];
         this.currentMoveIndex = -1;
         
+        // A prime denotes a counterclockwise turn; 2 denotes a half-turn.
         const moves = ['U', 'D', 'F', 'B', 'L', 'R'];
         const modifiers = ['', "'", '2'];
         
@@ -263,6 +268,8 @@ class RubikCubeSolver {
     }
     
     generateSolverMoves() {
+        // Undo completed turns in reverse order. This does not solve an
+        // independently supplied cube state or use a layer-by-layer algorithm.
         return this.appliedMoves.slice().reverse().map(move => this.inverseMove(move));
     }
 
@@ -286,6 +293,8 @@ class RubikCubeSolver {
         
         this.executeMove(move, () => {
             if (this.isPlaying) {
+                // The delay separates moves; checking isPlaying also prevents a
+                // paused sequence from continuing when the timer fires.
                 this.playTimer = setTimeout(() => {
                     this.playTimer = null;
                     if (this.isPlaying) this.playNextMove();
@@ -305,6 +314,7 @@ class RubikCubeSolver {
         if (move.includes("2")) rotations = 2;
         
         this.animateMove(baseMove, rotations, () => {
+            // Adjacent inverse turns cancel, including a half-turn followed by itself.
             if (this.appliedMoves[this.appliedMoves.length - 1] === this.inverseMove(move)) {
                 this.appliedMoves.pop();
             } else {
@@ -323,6 +333,7 @@ class RubikCubeSolver {
         const totalAngle = anglePerRotation * rotations * rotationDirection;
         
         const cubeletsToRotate = this.getCubeletsForFace(face);
+        // A temporary pivot rotates only the selected nine cubelets about the cube center.
         const tempGroup = new THREE.Group();
         this.cube.add(tempGroup);
         cubeletsToRotate.forEach(cubelet => {
@@ -341,7 +352,9 @@ class RubikCubeSolver {
                 tempGroup.rotation[rotationAxis] = totalAngle;
                 this.cube.updateMatrixWorld(true);
                 cubeletsToRotate.forEach(cubelet => {
+                    // attach preserves orientation and position when removing the pivot.
                     this.cube.attach(cubelet);
+                    // Snap to the integer grid to avoid drift and keep layer selection exact.
                     cubelet.position.set(
                         Math.round(cubelet.position.x) || 0,
                         Math.round(cubelet.position.y) || 0,
@@ -380,6 +393,7 @@ class RubikCubeSolver {
     }
     
     getRotationDirection(face) {
+        // Opposite faces use opposite signs for clockwise turns viewed from outside.
         const directions = {
             'U': -1, 'D': 1,
             'F': -1, 'B': 1,
@@ -398,8 +412,7 @@ class RubikCubeSolver {
     }
     
     applyMoveMechanically(face, rotations) {
-        // Apply the move to the logical state
-        // This is a simplified version
+        // Only the face's own array is rotated; adjacent face strips are not tracked.
         for (let i = 0; i < rotations; i++) {
             this.rotateFace(face);
         }
@@ -424,6 +437,7 @@ class RubikCubeSolver {
         this.isPlaying = false;
         clearTimeout(this.playTimer);
         const move = this.moveHistory[this.currentMoveIndex];
+        // Physically undo the last playback move before moving the cursor back.
         this.executeMove(this.inverseMove(move), () => {
             this.currentMoveIndex--;
             this.updateInfo();
@@ -436,6 +450,7 @@ class RubikCubeSolver {
     }
     
     togglePause() {
+        // Pause takes effect after the current turn; it does not freeze mid-animation.
         this.isPlaying = !this.isPlaying;
         clearTimeout(this.playTimer);
         if (this.isPlaying && !this.isAnimating && this.currentMoveIndex < this.moveHistory.length - 1) {

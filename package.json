@@ -1,0 +1,10 @@
+{
+  "name": "rubik-cube-demo",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "three": "0.128.0"
+  }
+}
